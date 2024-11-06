@@ -3,29 +3,30 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
-// Create an API Key and Add it to thte .env file
+// Load API Key from .env file
 const API_KEY = process.env.API_KEY || '';
 
 export function apiAuthMiddleware(req: Request, res: Response, next: NextFunction) {
-  const apiKey = req.headers['x-api-key'];
+  const apiKey = req.headers['x-api-key'] as string | undefined;
   const allowedIP = ['asdf'];
-  const ip = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
 
-  // Add the following paths to the allowedPaths array
+  // Retrieve IP address safely
+  const ip = (req.headers['x-forwarded-for'] || req.connection.remoteAddress) as string | undefined;
+
+  // Define allowed paths
   const allowedPaths = [
-    'asdf',
     '/getImage',
+    '/test'
   ];
 
+  // Authentication logic
   if (
     apiKey === API_KEY ||
     allowedPaths.some(path => req.path.includes(path)) ||
-    allowedIP.includes(ip?.toString() || '')
+    (ip && allowedIP.includes(ip))
   ) {
-    next();
-  } else if (!apiKey) {
-    return res.status(401).send('Unauthorized');
+    next(); // Authorized, proceed to next middleware or route
   } else {
-    return res.status(401).send('Unauthorized');
+    res.status(401).send('Unauthorized'); // Unauthorized access
   }
 }
